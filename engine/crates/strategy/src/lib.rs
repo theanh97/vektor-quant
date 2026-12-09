@@ -1,4 +1,6 @@
-//! Exact integer AMM quoting, optimal trade sizing, and DEX-DEX arbitrage signal generation.
+//! Exact integer AMM quoting, optimal trade sizing, multi-hop arbitrage, and Active MM.
+
+pub mod market_making;
 
 use alloy_primitives::U256;
 use vektor_common::{estimate_l1_data_fee_fjord, ArbCandidate, BaseGasParams, SwapStep};
@@ -176,6 +178,99 @@ fn round_trip_gross_profit(leg1: &PoolState, leg2: &PoolState, amount_in: U256) 
     }
     let out = quote_pool(leg2, mid, false);
     out.saturating_sub(amount_in)
+}
+
+/// Evaluate a 3-hop cyclic arbitrage route (e.g., WETH -> AERO -> USDC -> WETH) with optimal sizing.
+#[allow(clippy::too_many_arguments)]
+pub fn find_three_hop_arb(
+    block_number: u64,
+    leg1: (&PoolState, bool),
+    leg2: (&PoolState, bool),
+    leg3: (&PoolState, bool),
+    gas_params: &BaseGasParams,
+    l2_gas_used: u64,
+    fastlz_size_bytes: u64,
+    min_amount_in_wei: U256,
+    max_amount_in_wei: U256,
+    min_profit_wei: U256,
+) -> Option<ArbCandidate> {
+    let l2_fee_wei = (l2_gas_used as u128)
+        .saturating_mul(gas_params.l2_base_fee_wei + gas_params.l2_priority_fee_wei);
+    let l1_fee_wei = estimate_l1_data_fee_fjord(fastlz_size_bytes, gas_params);
+    let total_gas_wei = U256::from(l2_fee_wei.saturating_add(l1_fee_wei));
+
+    let eval_3hop = |amt_in: U256| -> U256 {
+        let out1 = quote_pool(leg1.0, amt_in, leg1.1);
+        if out1.is_zero() {
+            return U256::ZERO;
+        }
+        let out2 = quote_pool(leg2.0, out1, leg2.1);
+        if out2.is_zero() {
+            return U256::ZERO;
+        }
+        let out3 = quote_pool(leg3.0, out2, leg3.1);
+        out3.saturating_sub(amt_in)
+    };
+
+    let mut lo = min_amount_in_wei;
+    let mut hi = max_amount_in_wei;
+    for _ in 0..64 {
+        if hi <= lo + U256::from(2u64) {
+            break;
+        }
+        let third = (hi - lo) / U256::from(3u64);
+        let m1 = lo + third;
+        let m2 = hi - third;
+        if eval_3hop(m1) < eval_3hop(m2) {
+            lo = m1;
+        } else {
+            hi = m2;
+        }
+    }
+
+    let opt_in = (lo + hi) / U256::from(2u64);
+    let gross = eval_3hop(opt_in);
+    if gross <= total_gas_wei {
+        return None;
+    }
+    let net = gross - total_gas_wei;
+    if net <= min_profit_wei {
+        return None;
+    }
+
+    let (t1_0, t1_1) = leg1.0.tokens();
+    let (t2_0, t2_1) = leg2.0.tokens();
+    let (t3_0, t3_1) = leg3.0.tokens();
+    let flash_token_in = if leg1.1 { t1_0 } else { t1_1 };
+
+    Some(ArbCandidate {
+        block_number,
+        flash_pool: leg1.0.address(),
+        flash_dex: leg1.0.dex_type(),
+        flash_token_in,
+        flash_zero_for_one: leg1.1,
+        amount_in: opt_in,
+        opposing_steps: vec![
+            SwapStep {
+                dex_type: leg2.0.dex_type(),
+                pool: leg2.0.address(),
+                token_in: if leg2.1 { t2_0 } else { t2_1 },
+                token_out: if leg2.1 { t2_1 } else { t2_0 },
+                zero_for_one: leg2.1,
+            },
+            SwapStep {
+                dex_type: leg3.0.dex_type(),
+                pool: leg3.0.address(),
+                token_in: if leg3.1 { t3_0 } else { t3_1 },
+                token_out: if leg3.1 { t3_1 } else { t3_0 },
+                zero_for_one: leg3.1,
+            },
+        ],
+        expected_gross_profit_wei: gross,
+        estimated_l2_fee_wei: l2_fee_wei,
+        estimated_l1_fee_wei: l1_fee_wei,
+        expected_net_profit_wei: net,
+    })
 }
 
 #[cfg(test)]

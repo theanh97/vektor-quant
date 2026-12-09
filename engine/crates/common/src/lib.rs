@@ -14,6 +14,12 @@ pub mod abi {
         VektorExecutor,
         "../../../contracts/out/VektorExecutor.sol/VektorExecutor.json"
     );
+
+    sol!(
+        #[allow(missing_docs)]
+        VektorVault,
+        "../../../contracts/out/VektorVault.sol/VektorVault.json"
+    );
 }
 
 /// Canonical Base Mainnet (Chain ID 8453) constants.

@@ -9,3 +9,6 @@ VektorExecutorUnitTest:test_PauseHaltsExecutionAndOwnerRescuesFunds() (gas: 2547
 VektorExecutorUnitTest:test_RevertOnUnauthorizedAerodromeHook() (gas: 33662)
 VektorExecutorUnitTest:test_RevertOnUnauthorizedUniswapV3Callback() (gas: 33635)
 VektorExecutorUnitTest:test_TwoStepOwnershipTransfer() (gas: 141423)
+VektorVaultUnitTest:test_PauseBlocksRebalancer() (gas: 69068)
+VektorVaultUnitTest:test_RebalancerCanOpenRebalanceAndClosePosition() (gas: 551440)
+VektorVaultUnitTest:test_RebalancerCannotWithdrawVaultFunds() (gas: 100713)
