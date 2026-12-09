@@ -1,0 +1,21 @@
+[package]
+name = "vektor-bin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+alloy-primitives.workspace = true
+arc-swap.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+vektor-accounting = { path = "../accounting" }
+vektor-collector = { path = "../collector" }
+vektor-common = { path = "../common" }
+vektor-discovery = { path = "../discovery" }
+vektor-executor = { path = "../executor" }
+vektor-risk = { path = "../risk" }
+vektor-simulator = { path = "../simulator" }
+vektor-state = { path = "../state" }
+vektor-strategy = { path = "../strategy" }

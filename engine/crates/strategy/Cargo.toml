@@ -1,0 +1,10 @@
+[package]
+name = "vektor-strategy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+alloy-primitives.workspace = true
+vektor-common = { path = "../common" }
+vektor-state = { path = "../state" }

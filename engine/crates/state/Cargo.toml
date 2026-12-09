@@ -1,0 +1,11 @@
+[package]
+name = "vektor-state"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+alloy-primitives.workspace = true
+dashmap.workspace = true
+serde.workspace = true
+vektor-common = { path = "../common" }

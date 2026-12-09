@@ -39,15 +39,22 @@ jobs:
         run: forge test --no-match-path test/fork/* -vvv
 
   engine:
-    name: Engine (Rust Clippy + Test)
+    name: Engine (Rust Clippy & Test)
     runs-on: ubuntu-latest
-    if: false # Enabled in Phase 3 once engine/Cargo.toml is initialized
     steps:
       - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+      - name: Build contract ABI artifacts (Single Source of Truth)
+        working-directory: contracts
+        run: forge install foundry-rs/forge-std --no-git && forge build
       - uses: dtolnay/rust-toolchain@stable
-      - name: Check & Test
+        with:
+          components: clippy
+      - name: Clippy & Workspace Tests
         working-directory: engine
-        run: cargo test --workspace
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace
 
   web:
     name: Web Admin UI (Next.js)
