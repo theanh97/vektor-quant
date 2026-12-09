@@ -56,11 +56,15 @@ contracts-build:
 
 [working-directory: 'contracts']
 contracts-test:
-    forge test -vvv
+    forge test --no-match-path test/fork/* -vvv
+
+[working-directory: 'contracts']
+contracts-test-fork rpc_url="https://base-rpc.publicnode.com":
+    forge test --match-path test/fork/BaseMainnetFork.t.sol --fork-url {{rpc_url}} -vvv
 
 [working-directory: 'contracts']
 contracts-snapshot:
-    forge snapshot --check
+    forge snapshot --no-match-path test/fork/* --check
 
 # Static security analysis (Slither + Aderyn)
 [working-directory: 'contracts']

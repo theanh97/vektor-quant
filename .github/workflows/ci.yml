@@ -26,15 +26,17 @@ jobs:
         run: uv run pytest -v
 
   contracts:
-    name: Contracts (Foundry + Slither)
+    name: Contracts (Foundry Build, Unit & Fuzz)
     runs-on: ubuntu-latest
-    if: false # Enabled in Phase 2 once contracts/foundry.toml is initialized
     steps:
       - uses: actions/checkout@v4
       - uses: foundry-rs/foundry-toolchain@v1
+      - name: Install forge-std
+        working-directory: contracts
+        run: forge install foundry-rs/forge-std --no-git
       - name: Build & Test
         working-directory: contracts
-        run: forge test -vvv
+        run: forge test --no-match-path test/fork/* -vvv
 
   engine:
     name: Engine (Rust Clippy + Test)

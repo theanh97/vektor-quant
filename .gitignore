@@ -17,6 +17,7 @@ research/.venv/
 *.egg-info/
 
 # Foundry / Solidity
+contracts/lib/
 contracts/out/
 contracts/cache/
 contracts/broadcast/
