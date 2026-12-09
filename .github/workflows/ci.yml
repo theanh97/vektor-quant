@@ -1,0 +1,61 @@
+name: Vektor Monorepo CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  research:
+    name: Research (Python + Ruff + Pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: research
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: uv sync --all-extras
+      - name: Lint with Ruff
+        run: uv run ruff check .
+      - name: Run unit & backtester tests
+        run: uv run pytest -v
+
+  contracts:
+    name: Contracts (Foundry + Slither)
+    runs-on: ubuntu-latest
+    if: false # Enabled in Phase 2 once contracts/foundry.toml is initialized
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+      - name: Build & Test
+        working-directory: contracts
+        run: forge test -vvv
+
+  engine:
+    name: Engine (Rust Clippy + Test)
+    runs-on: ubuntu-latest
+    if: false # Enabled in Phase 3 once engine/Cargo.toml is initialized
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check & Test
+        working-directory: engine
+        run: cargo test --workspace
+
+  web:
+    name: Web Admin UI (Next.js)
+    runs-on: ubuntu-latest
+    if: false # Enabled in Phase 4 once web/package.json is initialized
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build
+        working-directory: web
+        run: npm ci && npm run build

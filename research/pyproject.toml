@@ -1,0 +1,36 @@
+[project]
+name = "vektor-research"
+version = "0.1.0"
+description = "Data extraction, AMM mathematical modeling, OP Stack gas modeling, and backtesting for Vektor Quant on Base."
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=1.1.0",
+    "polars>=1.12.0",
+    "pydantic>=2.9.0",
+    "python-dotenv>=1.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ipykernel>=6.29.5",
+    "pytest>=8.3.0",
+    "ruff>=0.7.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["extractors", "backtester"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
