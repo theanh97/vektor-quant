@@ -7,12 +7,14 @@ license.workspace = true
 [dependencies]
 alloy-primitives.workspace = true
 arc-swap.workspace = true
+axum.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 vektor-accounting = { path = "../accounting" }
 vektor-collector = { path = "../collector" }
 vektor-common = { path = "../common" }
+vektor-control-plane = { path = "../control-plane" }
 vektor-discovery = { path = "../discovery" }
 vektor-executor = { path = "../executor" }
 vektor-risk = { path = "../risk" }

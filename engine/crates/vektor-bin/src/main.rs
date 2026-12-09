@@ -9,6 +9,7 @@ use tracing::info;
 use vektor_accounting::spawn_accounting_writer;
 use vektor_collector::{BlockCollector, BlockHeaderEvent};
 use vektor_common::{base, AccountingEvent, BaseGasParams, DexType, RuntimeConfig};
+use vektor_control_plane::{build_router, ControlPlaneState};
 use vektor_discovery::{TokenSafetyFilter, TokenSafetyVerdict};
 use vektor_executor::{prepare_execution, NonceManager};
 use vektor_risk::RiskManager;
@@ -33,10 +34,23 @@ async fn main() {
     let config = Arc::new(ArcSwap::from_pointee(RuntimeConfig::default()));
     let state = StateManager::new();
     let safety_filter = TokenSafetyFilter::new(0);
-    let risk = RiskManager::new(Arc::clone(&config));
+    let risk = Arc::new(RiskManager::new(Arc::clone(&config)));
     let nonce_manager = NonceManager::new(0);
     let (accounting, accounting_task) = spawn_accounting_writer(1_024);
     let (mut collector, mut rx) = BlockCollector::new(256, config.load().max_node_lag_ms);
+
+    let operator_token =
+        std::env::var("CONTROL_PLANE_JWT_SECRET").unwrap_or_else(|_| "dev-operator-token".into());
+    let tg_chat_id = std::env::var("TELEGRAM_ALLOWED_CHAT_ID")
+        .ok()
+        .and_then(|v| v.parse::<i64>().ok())
+        .unwrap_or(0);
+    let cp_state = ControlPlaneState::new(
+        Arc::clone(&config),
+        Arc::clone(&risk),
+        operator_token,
+        tg_chat_id,
+    );
 
     info!(
         chain_id = base::CHAIN_ID,
@@ -105,7 +119,7 @@ async fn main() {
                         cfg.min_profit_wei,
                         cfg.shadow_mode,
                     );
-                    accounting.try_record(AccountingEvent {
+                    let event = AccountingEvent {
                         block_number: header.number,
                         tx_hash: None,
                         shadow_mode: tx.shadow_mode,
@@ -117,10 +131,25 @@ async fn main() {
                         l2_gas_used: 185_000,
                         l1_data_fee_wei: candidate.estimated_l1_fee_wei,
                         reverted: false,
-                    });
+                    };
+                    cp_state.publish_execution(event.clone());
+                    accounting.try_record(event);
                 }
             }
         }
+    }
+
+    if std::env::args().any(|arg| arg == "--serve") {
+        let bind_addr = std::env::var("CONTROL_PLANE_BIND_ADDR")
+            .unwrap_or_else(|_| "127.0.0.1:8080".into());
+        let app = build_router(cp_state);
+        let listener = tokio::net::TcpListener::bind(&bind_addr)
+            .await
+            .expect("failed to bind control plane address");
+        info!(bind_addr = %bind_addr, "Control Plane REST/WS API listening");
+        axum::serve(listener, app)
+            .await
+            .expect("control plane server failed");
     }
 
     drop(accounting);

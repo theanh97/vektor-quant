@@ -1,0 +1,37 @@
+{
+  "uid": "vektor-base-overview",
+  "title": "Vektor Quant — Base Execution Overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Kill Switch Status",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+      "targets": [{"expr": "vektor_kill_switch", "refId": "A"}]
+    },
+    {
+      "id": 2,
+      "title": "Circuit Breaker Status",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+      "targets": [{"expr": "vektor_circuit_breaker_tripped", "refId": "A"}]
+    },
+    {
+      "id": 3,
+      "title": "Shadow Mode (1=Shadow, 0=Live)",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+      "targets": [{"expr": "vektor_shadow_mode", "refId": "A"}]
+    },
+    {
+      "id": 4,
+      "title": "Total Arbitrage Executions",
+      "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+      "targets": [{"expr": "vektor_executions_total", "refId": "A"}]
+    }
+  ]
+}

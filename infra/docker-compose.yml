@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vektor-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vektor
+      POSTGRES_PASSWORD: vektor_dev
+      POSTGRES_DB: vektor
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ./postgres/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+      - postgres_data:/var/lib/postgresql/data
+
+  questdb:
+    image: questdb/questdb:8.2.1
+    container_name: vektor-questdb
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9000:9000" # Web Console & REST
+      - "127.0.0.1:9009:9009" # InfluxDB Line Protocol (ILP)
+      - "127.0.0.1:8812:8812" # PostgreSQL wire protocol
+    volumes:
+      - questdb_data:/var/lib/questdb
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: vektor-prometheus
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: vektor-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+      - postgres
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: vektor_admin_change_me
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+
+volumes:
+  postgres_data:
+  questdb_data:
+  prometheus_data:
+  grafana_data:

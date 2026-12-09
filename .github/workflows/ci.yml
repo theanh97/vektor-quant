@@ -57,14 +57,13 @@ jobs:
           cargo test --workspace
 
   web:
-    name: Web Admin UI (Next.js)
+    name: Web Admin UI (Next.js Typecheck & Build)
     runs-on: ubuntu-latest
-    if: false # Enabled in Phase 4 once web/package.json is initialized
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Build
+      - name: Install, Typecheck & Build
         working-directory: web
-        run: npm ci && npm run build
+        run: npm ci && npm run typecheck && npm run build
